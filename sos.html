@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Emergency SOS</title>
+  <style>
+    body { font-family: Segoe UI; text-align: center; padding: 40px; background: #ffebee; }
+    h1 { font-size: 48px; color: #c0392b; }
+    p { font-size: 22px; margin: 20px; }
+    input { padding: 15px; width: 380px; font-size: 18px; border-radius: 8px; border: 1px solid #ccc; margin: 10px; }
+    button { background: #c0392b; color: white; padding: 20px 50px; font-size: 24px; border: none; border-radius: 12px; cursor: pointer; margin: 20px; }
+    #status { font-size: 20px; margin: 20px; color: green; }
+  </style>
+</head>
+<body>
+  <h1>EMERGENCY SOS</h1>
+  <p>Instantly download all evidence to send to police/lawyer</p>
+  <input type="email" id="email" placeholder="Optional: your lawyer's email">
+  <br>
+  <button onclick="emergencyExport()">DOWNLOAD EVIDENCE NOW</button>
+  <div id="status"></div>
+
+  <script>
+    async function emergencyExport() {
+      const resp = await chrome.runtime.sendMessage({type:'get-evidence'});
+      const list = resp?.list || [];
+      if (list.length === 0) return document.getElementById('status').textContent = 'No evidence yet.';
+
+      const data = JSON.stringify(list, null, 2);
+      const blob = new Blob([data], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `EMERGENCY_EVIDENCE_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      document.getElementById('status').innerHTML = `Downloaded!<br>Send this file to police/lawyer immediately.`;
+    }
+  </script>
+</body>
+</html>

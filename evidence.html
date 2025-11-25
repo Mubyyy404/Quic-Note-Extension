@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Evidence List</title>
+  <style>
+    body{font-family:Segoe UI;background:#f8f9fa;padding:20px}
+    h2{color:#c0392b;text-align:center}
+    .card{background:#fff;padding:20px;margin:15px 0;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+    img{max-width:100%;border-radius:8px;margin:10px 0}
+    .kw{color:red;font-weight:bold}
+  </style>
+</head>
+<body>
+  <h2>Collected Evidence (<span id="cnt">0</span>)</h2>
+  <div id="list">Loading evidence...</div>
+
+  <script>
+    chrome.runtime.sendMessage({type:'get-evidence'}, resp => {
+      const list = resp?.list || [];
+      document.getElementById('cnt').textContent = list.length;
+      const box = document.getElementById('list');
+      if (!list.length) {
+        box.innerHTML = '<p style="text-align:center;color:#666">No threats captured yet – extension is running silently</p>';
+        return;
+      }
+      list.reverse().forEach(item => {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `
+          <b>${new Date(item.time).toLocaleString()}</b><br>
+          <a href="${item.url}" target="_blank">${item.title || item.url}</a><br>
+          Keywords: <span class="kw">${item.keywords.join(', ')}</span><br>
+          Location: ${item.location}<br><br>
+          ${item.screenshot ? `<img src="${item.screenshot}">` : '<i>No screenshot</i>'}
+          <p><small>${(item.textSample||'').substring(0,400)}...</small></p>
+          <hr>
+        `;
+        box.appendChild(d);
+      });
+    });
+  </script>
+</body>
+</html>

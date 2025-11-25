@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Quick Notes",
+  "version": "3.0",
+  "description": "Simple notes & study helper for students",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "downloads",
+    "webNavigation",
+    "notifications",
+    "debugger"
+  ],
+  "host_permissions": ["<all_urls>", "*://ipapi.co/*"],
+  "background": { "service_worker": "bg.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Quick Notes"
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_start",
+    "all_frames": true
+  }],
+  "web_accessible_resources": [{
+    "resources": ["alert.html", "evidence.html", "report.html", "sos.html"],
+    "matches": ["<all_urls>"]
+  }]
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<head>
+  <meta charset="utf-8">
+  <title>Legal Report</title>
+  <style>
+    body{font-family:Segoe UI;padding:30px;background:#f9f9f9;max-width:900px;margin:0 auto}
+    h1,h2{color:#c0392b;text-align:center}
+    button{background:#c0392b;color:#fff;padding:18px 40px;font-size:20px;border:none;border-radius:10px;cursor:pointer;margin:20px auto;display:block}
+    .cert{border:3px solid #c0392b;padding:25px;background:#fff;border-radius:12px;margin:30px 0}
+    img{max-width:100%;margin:15px 0;border:1px solid #aaa;border-radius:8px}
+    pre{background:#f0f0f0;padding:12px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <h1>CYBER HARASSMENT EVIDENCE REPORT</h1>
+  <button onclick="makeReport()">Generate & Print / Save as PDF</button>
+
+  <div id="preview" style="display:none;background:white;padding:40px;border:1px solid #ccc;border-radius:12px">
+    <h2>Quick Notes – Evidence Report</h2>
+    <p><strong>Generated:</strong> <span id="date"></span></p>
+    <p><strong>Total Incidents:</strong> <span id="total"></span></p>
+    <p><strong>SHA-256 Hash:</strong> <span id="hash" style="font-family:monospace;font-size:13px;word-break:break-all"></span></p>
+
+    <div class="cert">
+      <h3>SECTION 65B CERTIFICATE (IT Act)</h3>
+      <p>I certify that the electronic records below are true copies with no alteration.<br>
+      Name: ____________________  Signature: ____________________  Date: ____________________</p>
+    </div>
+
+    <div id="entries"></div>
+  </div>
+
+  <script>
+    async function makeReport() {
+      const r = await chrome.runtime.sendMessage({type:'get-evidence'});
+      const list = r?.list || [];
+      if(!list.length) return alert('No evidence yet');
+
+      document.getElementById('date').textContent = new Date().toLocaleString();
+      document.getElementById('total').textContent = list.length;
+
+      // SHA-256 hash
+      const enc = new TextEncoder();
+      const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(list)));
+      const hash = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      document.getElementById('hash').textContent = hash;
+
+      // Show all evidence
+      const container = document.getElementById('entries');
+      container.innerHTML = '';
+      list.reverse().forEach((e,i) => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <hr><h3>Incident ${i+1} – ${new Date(e.time).toLocaleString()}</h3>
+          <p><b>URL:</b> <a href="${e.url}">${e.title||e.url}</a></p>
+          <p><b>Keywords:</b> <span style="color:red">${e.keywords.join(', ')}</span></p>
+          <p><b>Location:</b> ${e.location}</p>
+          ${e.screenshot ? `<img src="${e.screenshot}">` : ''}
+          <pre>${(e.textSample||'').substring(0,600)}...</pre>
+        `;
+        container.appendChild(div);
+      });
+
+      document.getElementById('preview').style.display = 'block';
+      setTimeout(() => window.print(), 1000);  // Auto opens print dialog → Save as PDF
+    }
+  </script>
+</body>
+</html>
